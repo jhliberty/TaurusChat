@@ -1,11 +1,13 @@
 # Taurus
 
-A cross-platform desktop application built with Tauri v2, SvelteKit, and Rust.
+A cross-platform desktop chat application built with Tauri v2, SvelteKit, Flowbite Svelte, and SpacetimeDB.
 
 ## Tech Stack
 
 ### Frontend
-- **Framework**: SvelteKit 2.9+ with Svelte 5 (using runes like `$state`)
+- **Framework**: SvelteKit 2.9+ with Svelte 5 (runes: `$state`, `$effect`, `$derived`)
+- **UI Library**: Flowbite Svelte 1.31+ with Flowbite Svelte Icons
+- **Styling**: Tailwind CSS 4 with dark mode support
 - **Language**: TypeScript 5.6
 - **Build Tool**: Vite 6
 - **Package Manager**: Bun
@@ -14,22 +16,34 @@ A cross-platform desktop application built with Tauri v2, SvelteKit, and Rust.
 ### Backend
 - **Framework**: Tauri 2
 - **Language**: Rust (Edition 2021)
+- **Database**: SpacetimeDB 2.0 (real-time sync)
 - **Serialization**: Serde + serde_json
 - **Plugins**: `tauri-plugin-opener`
 
 ### Architecture
 ```
 taurus/
-├── src/                    # SvelteKit frontend
-│   ├── routes/             # SvelteKit routes (SPA mode)
-│   └── app.html            # HTML template
-├── src-tauri/              # Rust backend
+├── src/                          # SvelteKit frontend
+│   ├── lib/
+│   │   └── spacetimedb/          # SpacetimeDB client layer
+│   │       ├── types.ts          # TypeScript interfaces
+│   │       ├── client.ts         # Tauri invoke wrappers
+│   │       └── store.svelte.ts   # Reactive Svelte 5 store
+│   └── routes/
+│       ├── +page.svelte          # Chat UI
+│       ├── +layout.svelte        # Root layout
+│       └── layout.css            # Tailwind + Flowbite config
+├── src-tauri/                    # Rust backend
 │   ├── src/
-│   │   ├── main.rs         # Entry point (calls lib::run)
-│   │   └── lib.rs          # Tauri commands & app setup
-│   ├── capabilities/       # Tauri permission capabilities
-│   └── tauri.conf.json     # Tauri configuration
-└── static/                 # Static assets
+│   │   ├── main.rs               # Entry point
+│   │   ├── lib.rs                # Tauri commands
+│   │   ├── spacetimedb_client.rs # SpacetimeDB SDK client
+│   │   └── module_bindings/      # Generated SpacetimeDB bindings
+│   ├── capabilities/             # Tauri permission capabilities
+│   └── tauri.conf.json           # Tauri configuration
+├── spacetimedb/                  # SpacetimeDB module (Rust/WASM)
+│   └── src/lib.rs                # Tables & reducers
+└── static/                       # Static assets
 ```
 
 ## Commands
@@ -108,12 +122,44 @@ See [Tauri Capabilities Docs](https://v2.tauri.app/security/capabilities/) for a
 - **HMR WebSocket**: Port `1421` (when using custom host)
 
 ## File Conventions
-- Frontend routes: `src/routes/+page.svelte`, `+layout.ts`, etc.
+- Frontend routes: `src/routes/+page.svelte`, `+layout.svelte`, `+layout.ts`
+- SpacetimeDB client layer: `src/lib/spacetimedb/`
+- Tailwind + Flowbite config: `src/routes/layout.css`
 - Rust commands: `src-tauri/src/lib.rs`
+- SpacetimeDB SDK client: `src-tauri/src/spacetimedb_client.rs`
 - Tauri config: `src-tauri/tauri.conf.json`
 - App icons: `src-tauri/icons/`
 - SpacetimeDB module: `spacetimedb/src/lib.rs`
 - SpacetimeDB client bindings: `src-tauri/src/module_bindings/`
+
+## Flowbite Svelte
+
+UI components from [Flowbite Svelte](https://flowbite-svelte.com/) with Tailwind CSS 4.
+
+### Configuration (`src/routes/layout.css`)
+```css
+@import 'tailwindcss';
+@plugin 'flowbite/plugin';
+@custom-variant dark (&:where(.dark, .dark *));
+@source "../../node_modules/flowbite-svelte/dist";
+@source "../../node_modules/flowbite-svelte-icons/dist";
+```
+
+### Usage
+```svelte
+<script>
+  import { Button, Input, Card, Badge } from 'flowbite-svelte';
+  import { PaperPlaneSolid } from 'flowbite-svelte-icons';
+</script>
+
+<Card>
+  <Input placeholder="Message..." />
+  <Button><PaperPlaneSolid class="w-5 h-5" /></Button>
+</Card>
+```
+
+### Dark Mode
+Toggle dark mode by adding/removing `dark` class on `document.documentElement`.
 
 ## SpacetimeDB Integration
 
